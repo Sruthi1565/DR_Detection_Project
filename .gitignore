@@ -1,0 +1,15 @@
+venv/
+venv_tf/
+__pycache__/
+*.py[cod]
+
+predictions.db
+instance/
+
+data/
+
+*.log
+static/*.png
+.DS_Store
+
+densenet_savedmodel/

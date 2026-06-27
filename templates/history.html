@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediction History - DR App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+</head>
+<body class="bg-gray-100 font-sans min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl font-bold text-blue-600">DR Detector</span>
+                    <span class="px-3 py-1 text-xs font-semibold rounded-full uppercase
+                        {% if role == 'doctor' %}bg-green-100 text-green-700{% else %}bg-blue-100 text-blue-800{% endif %}">
+                        {% if role == 'doctor' %}🩺 Doctor{% else %}{{ role }}{% endif %}
+                    </span>
+                </div>
+                <div class="flex items-center gap-4">
+
+                    {% if role == 'doctor' %}
+                    <!-- Doctor navbar -->
+                    <a href="/doctor/dashboard" class="flex items-center text-gray-500 hover:text-blue-600 transition-colors">
+                        <ion-icon name="grid-outline" class="text-2xl"></ion-icon>
+                        <span class="hidden sm:inline ml-1">Dashboard</span>
+                    </a>
+                    {% else %}
+                    <!-- User navbar -->
+                    <a href="/" class="flex items-center text-gray-500 hover:text-blue-600 transition-colors">
+                        <ion-icon name="home-outline" class="text-2xl"></ion-icon>
+                        <span class="hidden sm:inline ml-1">Home</span>
+                    </a>
+                    <a href="/detector" class="flex items-center text-gray-500 hover:text-blue-600 transition-colors">
+                        <ion-icon name="scan-outline" class="text-2xl"></ion-icon>
+                        <span class="hidden sm:inline ml-1">Detector</span>
+                    </a>
+                    {% endif %}
+
+                    <a href="/profile" class="flex items-center text-gray-500 hover:text-blue-600 transition-colors">
+                        <ion-icon name="person-outline" class="text-2xl"></ion-icon>
+                        <span class="hidden sm:inline ml-1">Profile</span>
+                    </a>
+                    <a href="/logout" class="flex items-center text-gray-500 hover:text-red-500 transition-colors">
+                        <ion-icon name="log-out-outline" class="text-2xl"></ion-icon>
+                        <span class="hidden sm:inline ml-1">Logout</span>
+                    </a>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto p-4 sm:p-8 max-w-6xl">
+        <div class="bg-white rounded-2xl shadow-xl p-6 sm:p-8">
+
+            <div class="flex items-center justify-between mb-6">
+                <h1 class="text-2xl font-bold text-gray-900">
+                    {% if role == 'doctor' %}
+                        📋 All Patient Predictions
+                    {% else %}
+                        🕒 My Prediction History
+                    {% endif %}
+                </h1>
+                <span class="text-sm text-gray-400">{{ predictions|length }} records</span>
+            </div>
+
+            {% if role == 'doctor' %}
+            <!-- Doctor info banner -->
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6 text-sm text-blue-700">
+                <strong>📌 Note:</strong> Showing all predictions from all health workers. Use the
+                <a href="/doctor/dashboard" class="underline font-semibold">Doctor Dashboard</a>
+                for advanced filtering and analytics.
+            </div>
+            {% endif %}
+
+            {% if predictions %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b bg-gray-50">
+                            <th class="text-left py-3 px-3 text-gray-500 font-semibold">#</th>
+                            {% if role == 'doctor' %}
+                            <th class="text-left py-3 px-3 text-gray-500 font-semibold">Health Worker</th>
+                            {% endif %}
+                            <th class="text-left py-3 px-3 text-gray-500 font-semibold">Scan</th>
+                            <th class="text-left py-3 px-3 text-gray-500 font-semibold">Result</th>
+                            <th class="text-left py-3 px-3 text-gray-500 font-semibold">Confidence</th>
+                            <th class="text-left py-3 px-3 text-gray-500 font-semibold">Model</th>
+                            <th class="text-left py-3 px-3 text-gray-500 font-semibold">Date</th>
+                            <th class="text-left py-3 px-3 text-gray-500 font-semibold">Heatmap</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in predictions %}
+                        <tr class="border-b hover:bg-gray-50 transition-colors
+                            {% if p.result in ['3_severe','4_proliferative'] %}bg-red-50{% endif %}">
+                            <td class="py-3 px-3 text-gray-400 text-xs">{{ loop.index }}</td>
+
+                            {% if role == 'doctor' %}
+                            <td class="py-3 px-3">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-7 h-7 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-bold">
+                                        {{ p.username[0].upper() }}
+                                    </div>
+                                    <span class="font-medium text-gray-700">{{ p.username }}</span>
+                                </div>
+                            </td>
+                            {% endif %}
+
+                            <td class="py-3 px-3">
+                                <img src="{{ p.original_path }}" class="w-12 h-12 rounded-lg object-cover shadow" alt="scan">
+                            </td>
+                            <td class="py-3 px-3">
+                                <span class="px-2 py-1 rounded-full text-xs font-bold
+                                    {% if p.result == '0_normal' %}bg-green-100 text-green-700
+                                    {% elif p.result == '1_mild' %}bg-yellow-100 text-yellow-700
+                                    {% elif p.result == '2_moderate' %}bg-orange-100 text-orange-700
+                                    {% else %}bg-red-100 text-red-700{% endif %}">
+                                    {{ p.result.replace('_',' ').title() }}
+                                </span>
+                                {% if p.result in ['3_severe','4_proliferative'] %}
+                                <span class="ml-1 text-red-500 text-xs font-bold">⚠️</span>
+                                {% endif %}
+                            </td>
+                            <td class="py-3 px-3">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-14 bg-gray-200 rounded-full h-1.5">
+                                        <div class="h-1.5 rounded-full
+                                            {% if p.confidence >= 80 %}bg-green-500
+                                            {% elif p.confidence >= 60 %}bg-yellow-500
+                                            {% else %}bg-red-500{% endif %}"
+                                            style="width:{{ p.confidence }}%"></div>
+                                    </div>
+                                    <span class="font-semibold text-gray-700 text-xs">{{ p.confidence }}%</span>
+                                </div>
+                            </td>
+                            <td class="py-3 px-3 text-gray-500 text-xs">{{ p.model_used or 'DenseNet201' }}</td>
+                            <td class="py-3 px-3 text-gray-500 text-xs">
+                                {{ p.timestamp.strftime('%d %b %Y') }}<br>
+                                <span class="text-gray-300">{{ p.timestamp.strftime('%H:%M') }}</span>
+                            </td>
+                            <td class="py-3 px-3">
+                                <img src="{{ p.heatmap_path }}" class="w-12 h-12 rounded-lg object-cover shadow" alt="heatmap">
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% else %}
+            <!-- Empty state -->
+            <div class="text-center py-16 text-gray-400">
+                <ion-icon name="document-outline" style="font-size:48px"></ion-icon>
+                {% if role == 'doctor' %}
+                <p class="mt-2">No patient predictions found yet.</p>
+                <p class="text-sm mt-1">Predictions will appear here once health workers start uploading scans.</p>
+                {% else %}
+                <p class="mt-2">No predictions yet.
+                    <a href="/detector" class="text-blue-500 hover:text-blue-600">Start detecting</a>
+                </p>
+                {% endif %}
+            </div>
+            {% endif %}
+
+        </div>
+    </main>
+</body>
+</html>

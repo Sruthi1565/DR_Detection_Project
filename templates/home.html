@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diabetic Retinopathy Detection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- We need this for the feature icons -->
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+    <style>
+        /* A simple smooth-scroll behavior */
+        html {
+            scroll-behavior: smooth;
+        }
+    </style>
+</head>
+<body class="bg-white text-gray-800 font-sans">
+
+    <!-- 1. Hero and Navigation Section -->
+    <header class="relative w-full h-screen">
+        <!-- Background Image and Overlay -->
+        <div class="absolute inset-0 z-[-10]">
+            <img src="https://media.istockphoto.com/id/179209374/photo/a-close-up-of-a-blue-female-human-eye.jpg?s=612x612&w=0&k=20&c=wqKmZy4pGBQxo6QAa-92AZig8IJB7neCxQ8OwmpgdYY="
+                 class="w-full h-full object-cover"
+                 alt="Close up of an eye"
+                 onerror="this.onerror=null; this.src='https://placehold.co/1920x1080/334155/e2e8f0?text=Image+Unavailable'">
+            <!-- Dark overlay -->
+            <div class="absolute inset-0 bg-black/60"></div>
+        </div>
+
+        <!-- Navigation Bar -->
+        <nav class="absolute top-0 left-0 right-0 z-10 p-6">
+            <div class="container mx-auto flex justify-end">
+                <a href="/" class="text-white text-lg font-semibold uppercase tracking-wider px-4 py-2 rounded-md hover:bg-white/10 transition-colors">Home</a>
+                <a href="/login" class="text-white text-lg font-semibold uppercase tracking-wider px-4 py-2 rounded-md hover:bg-white/10 transition-colors">Login</a>
+            </div>
+        </nav>
+
+        <!-- Centered Content -->
+        <div class="relative z-0 flex items-center justify-center h-full">
+            <div class="text-center text-white px-4">
+                <h1 class="text-5xl sm:text-7xl font-bold mb-4 drop-shadow-lg">
+                    Efficient Detection of
+                </h1>
+                <h1 class="text-5xl sm:text-7xl font-bold drop-shadow-lg">
+                    Diabetic Retinopathy
+                </h1>
+                <p class="text-xl sm:text-2xl mt-6 font-light drop-shadow-md">
+                    Leveraging AI to provide early, accurate, and explainable diagnoses.
+                </p>
+                <!-- Scroll Down Button -->
+                <a href="#what-is-dr" class="absolute bottom-12 left-1/2 -translate-x-1/2 p-3 text-white rounded-full border-2 border-white hover:bg-white/10 transition-all animate-bounce">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area (for scrolling) -->
+    <main>
+        
+        <!-- 2. "What is DR?" Section -->
+        <section id="what-is-dr" class="py-20 bg-gray-50">
+            <div class="container mx-auto px-6 max-w-4xl text-center">
+                <h2 class="text-4xl font-bold text-gray-900 mb-6">What is Diabetic Retinopathy?</h2>
+                <p class="text-lg text-gray-700 leading-relaxed mb-8">
+                    Diabetic Retinopathy (DR) is a diabetes complication that affects eyes. It's caused by damage to the blood vessels of the light-sensitive tissue at the back of the eye (the retina). At first, DR may cause no symptoms or only mild vision problems. Eventually, it can cause blindness.
+                </p>
+                <p class="text-lg text-gray-700 leading-relaxed font-semibold">
+                    Early detection, timely treatment, and appropriate follow-up care can reduce the risk of blindness by 95%. This project is designed to provide that early detection.
+                </p>
+                            </div>
+        </section>
+
+        <!-- 3. "About Our Project" Section -->
+        <section id="about-project" class="py-20 bg-white">
+            <div class="container mx-auto px-6 max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <div>
+                    <h2 class="text-4xl font-bold text-gray-900 mb-6">About Our Project</h2>
+                    <p class="text-lg text-gray-700 leading-relaxed mb-4">
+                        This system is a complete, full-stack web application designed for the early detection of Diabetic Retinopathy.
+                    </p>
+                    <p class="text-lg text-gray-700 leading-relaxed mb-4">
+                        Using a powerful <strong>DenseNet201</strong> model trained on thousands of retinal scans, our tool achieves a robust <strong>82.8% accuracy</strong>. But we go one step further.
+                    </p>
+                    <p class="text-lg text-gray-700 leading-relaxed mb-4">
+                        For a medical tool, accuracy isn't enough. You need trust. Our project implements **Explainable AI (XAI)** to show you *why* the model made its decision. We provide a **Grad-CAM heatmap** that highlights the exact regions in the image the model identified as pathological.
+                    </p>
+                </div>
+                <div class="text-center">
+                    <img src="data:image/jpeg;base64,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" 
+                         alt="XAI Heatmap" 
+                         class="rounded-lg shadow-2xl mx-auto"
+                         onerror="this.onerror=null; this.src='https://placehold.co/600x400/3b82f6/ffffff?text=XAI+Heatmap+Example'">
+                                        <p class="text-sm text-gray-600 mt-2">The XAI heatmap shows the model focusing on the correct features.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Key Features Section -->
+        <section id="features" class="py-20 bg-gray-50">
+            <div class="container mx-auto px-6 max-w-6xl">
+                <h2 class="text-4xl font-bold text-gray-900 mb-12 text-center">Key Features</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Feature 1 -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg text-center">
+                        <ion-icon name="analytics-outline" class="text-5xl text-blue-600 mb-4"></ion-icon>
+                        <h3 class="text-2xl font-semibold mb-2">High-Accuracy AI</h3>
+                        <p class="text-gray-700">Powered by a DenseNet201 model with 82.8% accuracy on real-world test data.</p>
+                    </div>
+                    <!-- Feature 2 -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg text-center">
+                        <ion-icon name="sparkles-outline" class="text-5xl text-blue-600 mb-4"></ion-icon>
+                        <h3 class="text-2xl font-semibold mb-2">Explainable Results (XAI)</h3>
+                        <p class="text-gray-700">Don't just get a prediction. See a heatmap of *why* the model made its choice, building trust and transparency.</p>
+                    </div>
+                    <!-- Feature 3 -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg text-center">
+                        <ion-icon name="lock-closed-outline" class="text-5xl text-blue-600 mb-4"></ion-icon>
+                        <h3 class="text-2xl font-semibold mb-2">Secure & Scalable</h3>
+                        <p class="text-gray-700">Features user authentication, role-based access, and a prediction history database.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Call to Action Section -->
+        <section id="cta" class="py-20 bg-blue-600 text-white">
+            <div class="container mx-auto px-6 max-w-4xl text-center">
+                <h2 class="text-4xl font-bold mb-6">Ready to Get Started?</h2>
+                <p class="text-lg font-light leading-relaxed mb-8">
+                    Log in to access the detector dashboard, upload your first image, and see the AI analysis in action.
+                </p>
+                <a href="/login" 
+                   class="bg-white text-blue-600 font-bold py-3 px-8 rounded-lg shadow-lg hover:bg-gray-100 transition-all duration-200 text-lg uppercase tracking-wider">
+                    Login to Detector
+                </a>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 6. Footer Section -->
+    <footer class="bg-gray-800 text-gray-400 py-6">
+        <div class="container mx-auto px-6 text-center">
+            <p>&copy; 2025 A Final Year Major Project.</p>
+        </div>
+    </footer>
+
+</body>
+</html>

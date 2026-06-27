@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - DR Detector</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+</head>
+<body class="bg-gray-100 font-sans min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <nav class="container mx-auto px-6 flex justify-between items-center h-16">
+            <span class="text-2xl font-bold text-blue-600">DR Detector</span>
+            <div class="flex items-center gap-4">
+                <a href="/detector" class="flex items-center text-gray-500 hover:text-blue-600">
+                    <ion-icon name="scan-outline" class="text-xl"></ion-icon>
+                    <span class="ml-1 hidden sm:inline text-sm">Detector</span>
+                </a>
+                <a href="/history" class="flex items-center text-gray-500 hover:text-blue-600">
+                    <ion-icon name="list-outline" class="text-xl"></ion-icon>
+                    <span class="ml-1 hidden sm:inline text-sm">History</span>
+                </a>
+                <a href="/logout" class="flex items-center text-gray-500 hover:text-red-500">
+                    <ion-icon name="log-out-outline" class="text-xl"></ion-icon>
+                    <span class="ml-1 hidden sm:inline text-sm">Logout</span>
+                </a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto p-4 sm:p-8 max-w-5xl">
+
+        <!-- Profile Card -->
+        <div class="bg-white rounded-2xl shadow-lg p-6 mb-6 flex flex-col sm:flex-row items-center sm:items-start gap-6">
+            <div class="w-24 h-24 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-4xl font-bold shadow-lg flex-shrink-0">
+                {{ user.full_name[0].upper() }}
+            </div>
+            <div class="flex-1 text-center sm:text-left">
+                <h1 class="text-2xl font-bold text-gray-900">{{ user.full_name }}</h1>
+                <p class="text-gray-500 text-sm">@{{ user.username }} &bull; {{ user.email }}</p>
+                <span class="inline-block mt-2 px-3 py-1 rounded-full text-xs font-bold
+                    {% if user.role == 'doctor' %}bg-green-100 text-green-700{% else %}bg-blue-100 text-blue-700{% endif %}">
+                    {% if user.role == 'doctor' %}🩺 Doctor{% else %}👤 Patient{% endif %}
+                </span>
+                <p class="text-gray-400 text-xs mt-2">Member since {{ user.created_at.strftime('%B %Y') }}</p>
+            </div>
+        </div>
+
+        <!-- Stats Row -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-xl shadow p-4 text-center">
+                <p class="text-3xl font-bold text-blue-600">{{ total_scans }}</p>
+                <p class="text-gray-500 text-sm mt-1">Total Scans</p>
+            </div>
+            <div class="bg-white rounded-xl shadow p-4 text-center">
+                <p class="text-3xl font-bold text-purple-600">{{ avg_confidence }}%</p>
+                <p class="text-gray-500 text-sm mt-1">Avg Confidence</p>
+            </div>
+            <div class="bg-white rounded-xl shadow p-4 text-center">
+                <p class="text-lg font-bold text-gray-800 leading-tight mt-1">{{ most_common.replace('_',' ').title() if most_common != 'N/A' else 'N/A' }}</p>
+                <p class="text-gray-500 text-sm mt-1">Most Common</p>
+            </div>
+            <div class="bg-white rounded-xl shadow p-4 text-center">
+                <p class="text-sm font-bold text-gray-800 mt-2">{{ last_scan.timestamp.strftime('%d %b %Y') if last_scan else 'No scans' }}</p>
+                <p class="text-gray-500 text-sm mt-1">Last Scan</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <!-- Stage Distribution Chart -->
+            <div class="bg-white rounded-2xl shadow p-6">
+                <h3 class="font-bold text-gray-800 mb-4">📊 DR Stage Distribution</h3>
+                {% if stage_data %}
+                <canvas id="stageChart" height="220"></canvas>
+                {% else %}
+                <div class="flex items-center justify-center h-40 text-gray-400">No data yet</div>
+                {% endif %}
+            </div>
+
+            <!-- Confidence Trend -->
+            <div class="bg-white rounded-2xl shadow p-6">
+                <h3 class="font-bold text-gray-800 mb-4">📈 Confidence Trend (Last 10)</h3>
+                {% if confidence_trend %}
+                <canvas id="trendChart" height="220"></canvas>
+                {% else %}
+                <div class="flex items-center justify-center h-40 text-gray-400">No data yet</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Prediction History -->
+        <div class="bg-white rounded-2xl shadow p-6">
+            <h3 class="font-bold text-gray-800 mb-4">🕒 My Prediction History</h3>
+            {% if predictions %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b">
+                            <th class="text-left py-3 px-2 text-gray-500 font-semibold">#</th>
+                            <th class="text-left py-3 px-2 text-gray-500 font-semibold">Image</th>
+                            <th class="text-left py-3 px-2 text-gray-500 font-semibold">Result</th>
+                            <th class="text-left py-3 px-2 text-gray-500 font-semibold">Confidence</th>
+                            <th class="text-left py-3 px-2 text-gray-500 font-semibold">Model</th>
+                            <th class="text-left py-3 px-2 text-gray-500 font-semibold">Date</th>
+                            <th class="text-left py-3 px-2 text-gray-500 font-semibold">Heatmap</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in predictions %}
+                        <tr class="border-b hover:bg-gray-50 transition-colors">
+                            <td class="py-3 px-2 text-gray-400">{{ loop.index }}</td>
+                            <td class="py-3 px-2">
+                                <img src="{{ p.original_path }}" class="w-12 h-12 rounded-lg object-cover shadow" alt="scan">
+                            </td>
+                            <td class="py-3 px-2">
+                                <span class="px-2 py-1 rounded-full text-xs font-bold
+                                    {% if p.result == '0_normal' %}bg-green-100 text-green-700
+                                    {% elif p.result in ['1_mild','2_moderate'] %}bg-yellow-100 text-yellow-700
+                                    {% else %}bg-red-100 text-red-700{% endif %}">
+                                    {{ p.result.replace('_',' ').title() }}
+                                </span>
+                            </td>
+                            <td class="py-3 px-2 font-semibold text-gray-700">{{ p.confidence }}%</td>
+                            <td class="py-3 px-2 text-gray-500 text-xs">{{ p.model_used or 'DenseNet201' }}</td>
+                            <td class="py-3 px-2 text-gray-500 text-xs">{{ p.timestamp.strftime('%d %b %Y, %H:%M') }}</td>
+                            <td class="py-3 px-2">
+                                <img src="{{ p.heatmap_path }}" class="w-12 h-12 rounded-lg object-cover shadow" alt="heatmap">
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-12 text-gray-400">
+                <ion-icon name="scan-outline" style="font-size:48px"></ion-icon>
+                <p class="mt-2">No scans yet. <a href="/detector" class="text-blue-500">Start detecting</a></p>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+
+    <script>
+    {% if stage_data %}
+    const stageColors = { '0_normal':'rgba(34,197,94,0.8)', '1_mild':'rgba(234,179,8,0.8)', '2_moderate':'rgba(249,115,22,0.8)', '3_severe':'rgba(239,68,68,0.8)', '4_proliferative':'rgba(185,28,28,0.8)' };
+    const stageData = {{ stage_data | tojson }};
+    new Chart(document.getElementById('stageChart'), {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(stageData).map(k => k.replace('_',' ').replace(/\b\w/g,c=>c.toUpperCase())),
+            datasets: [{ data: Object.values(stageData), backgroundColor: Object.keys(stageData).map(k => stageColors[k] || '#999'), borderWidth: 2 }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } } }
+    });
+    {% endif %}
+
+    {% if confidence_trend %}
+    const trendData = {{ confidence_trend | tojson }};
+    new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+            labels: trendData.map(d => d.date),
+            datasets: [{ label: 'Confidence %', data: trendData.map(d => d.confidence), borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.1)', tension: 0.4, fill: true, pointBackgroundColor: '#3b82f6', pointRadius: 4 }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: false, min: 0, max: 100, ticks: { callback: v => v+'%' } }, x: { grid: { display: false } } } }
+    });
+    {% endif %}
+    </script>
+</body>
+</html>

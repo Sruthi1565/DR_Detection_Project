@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detector Dashboard - DR App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+    <style>
+        .dark { color-scheme: dark; }
+        .dark body { background-color: #0f172a; color: #e2e8f0; }
+        .dark .card { background-color: #1e293b; border-color: #334155; }
+        .dark header { background-color: #1e293b; }
+        .dark .text-gray-900 { color: #f1f5f9; }
+        .dark .text-gray-700 { color: #cbd5e1; }
+        .dark .text-gray-600 { color: #94a3b8; }
+        .dark .text-gray-500 { color: #64748b; }
+        .dark .bg-gray-50  { background-color: #1e293b; }
+        .dark .bg-gray-100 { background-color: #0f172a; }
+        .dark .bg-white    { background-color: #1e293b; }
+        .dark .border-gray-200 { border-color: #334155; }
+        .dark .border-t    { border-color: #334155; }
+        .dark .model-card-inner { background-color: #263145; border-color: #334155; }
+        .dark .model-card-inner:hover { background-color: #1e3a5f; border-color: #3b82f6; }
+        .dark .model-card input[type="radio"]:checked + .model-card-inner { background-color: #1e3a5f; border-color: #3b82f6; }
+        .dark .drop-zone   { background-color: #1e293b; border-color: #475569; }
+        .dark .drop-zone.drag-over { background-color: #1e3a5f; border-color: #3b82f6; }
+        .dark .bg-blue-50  { background-color: #1e3a5f; }
+        .dark .bg-orange-50 { background-color: #431407; }
+
+        .model-card input[type="radio"] { display: none; }
+        .model-card-inner {
+            border: 2px solid #e5e7eb; border-radius: 12px; padding: 16px;
+            cursor: pointer; transition: all 0.2s ease; background: #f9fafb; height: 100%;
+        }
+        .model-card input[type="radio"]:checked + .model-card-inner {
+            border-color: #3b82f6; background: #eff6ff;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+        }
+        .model-card-inner:hover { border-color: #93c5fd; background: #f0f9ff; }
+
+        .drop-zone {
+            border: 2px dashed #cbd5e1; border-radius: 16px; padding: 36px 20px;
+            text-align: center; cursor: pointer; transition: all 0.25s ease;
+            background: #f8fafc; position: relative;
+        }
+        .drop-zone.drag-over { border-color: #3b82f6; background: #eff6ff; transform: scale(1.01); }
+        .drop-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+        .progress-container { display: none; margin: 20px 0; }
+        .progress-bar-bg { background: #e2e8f0; border-radius: 99px; height: 10px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #3b82f6, #6366f1); width: 0%; transition: width 0.3s ease; }
+        .progress-label { text-align: center; font-size: 13px; color: #64748b; margin-top: 6px; }
+
+        .uncertainty-warning { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.75} }
+
+        .toggle-track { width: 44px; height: 24px; border-radius: 99px; background: #cbd5e1; position: relative; cursor: pointer; transition: background 0.3s; }
+        .dark .toggle-track { background: #3b82f6; }
+        .toggle-thumb { width: 18px; height: 18px; border-radius: 50%; background: white; position: absolute; top: 3px; left: 3px; transition: transform 0.3s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+        .dark .toggle-thumb { transform: translateX(20px); }
+
+        body, header, .card, .model-card-inner, .drop-zone { transition: background-color 0.3s, border-color 0.3s, color 0.3s; }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans min-h-screen">
+
+    <!-- ── Header ── -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl font-bold text-blue-600">DR Detector</span>
+                    <span class="px-3 py-1 bg-blue-100 text-blue-800 text-xs font-semibold rounded-full uppercase">{{ role }}</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <!-- Dark mode toggle -->
+                    <div class="flex items-center gap-2" title="Toggle dark mode">
+                        <span class="text-lg">☀️</span>
+                        <div class="toggle-track" id="darkToggle"><div class="toggle-thumb"></div></div>
+                        <span class="text-lg">🌙</span>
+                    </div>
+                    <a href="/" class="flex items-center text-gray-500 hover:text-blue-600 transition-colors">
+                        <ion-icon name="home-outline" class="text-2xl"></ion-icon>
+                        <span class="hidden sm:inline ml-1">Home</span>
+                    </a>
+                    <a href="/history" class="flex items-center text-gray-500 hover:text-blue-600 transition-colors">
+                        <ion-icon name="list-outline" class="text-2xl"></ion-icon>
+                        <span class="hidden sm:inline ml-1">History</span>
+                    </a>
+                    <!-- Profile link -->
+                    <a href="/profile" class="flex items-center text-gray-500 hover:text-blue-600 transition-colors">
+                        <ion-icon name="person-outline" class="text-2xl"></ion-icon>
+                        <span class="hidden sm:inline ml-1">Profile</span>
+                    </a>
+                    <a href="/logout" class="flex items-center text-gray-500 hover:text-red-500 transition-colors">
+                        <ion-icon name="log-out-outline" class="text-2xl"></ion-icon>
+                        <span class="hidden sm:inline ml-1">Logout</span>
+                    </a>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto p-4 sm:p-8">
+        <div class="card bg-white rounded-2xl shadow-xl p-6 sm:p-8 max-w-4xl w-full mx-auto">
+
+            <h1 class="text-3xl font-bold text-gray-900 text-center mb-2">Detector Dashboard</h1>
+            <p class="text-gray-500 text-center mb-8">Upload a retinal scan and choose a model to analyze it.</p>
+
+            <!-- STEP 1: Model Selector -->
+            <div class="mb-8">
+                <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Step 1 — Choose a Model</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <label class="model-card">
+                        <input type="radio" name="model_key" value="densenet" checked>
+                        <div class="model-card-inner">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center gap-2"><span class="text-xl">🔬</span><span class="font-bold text-gray-800 text-sm">DenseNet201</span></div>
+                                <span class="text-xs font-bold bg-blue-600 text-white px-2 py-0.5 rounded-full">Best</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mb-2">Clinical accuracy</p>
+                            <div class="space-y-1 text-xs">
+                                <div class="flex gap-1"><span class="text-green-500">✅</span><span><strong>87.8%</strong> accuracy</span></div>
+                                <div class="flex gap-1"><span class="text-green-500">✅</span><span>Detects early-stage DR</span></div>
+                                <div class="flex gap-1"><span class="text-green-500">✅</span><span>Detailed heatmaps</span></div>
+                                <div class="flex gap-1"><span class="text-yellow-500">⚠️</span><span class="text-gray-400">Slower (~2–3s)</span></div>
+                            </div>
+                            <p class="mt-2 text-xs text-blue-600 font-medium">👉 Use for clinical review</p>
+                        </div>
+                    </label>
+                    <label class="model-card">
+                        <input type="radio" name="model_key" value="mobilenet">
+                        <div class="model-card-inner">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center gap-2"><span class="text-xl">⚡</span><span class="font-bold text-gray-800 text-sm">MobileNetV2</span></div>
+                                <span class="text-xs font-bold bg-green-500 text-white px-2 py-0.5 rounded-full">Fast</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mb-2">Quick screening</p>
+                            <div class="space-y-1 text-xs">
+                                <div class="flex gap-1"><span class="text-green-500">✅</span><span><strong>85%</strong> accuracy</span></div>
+                                <div class="flex gap-1"><span class="text-green-500">✅</span><span>Fast (~0.5s)</span></div>
+                                <div class="flex gap-1"><span class="text-green-500">✅</span><span>Low memory usage</span></div>
+                                <div class="flex gap-1"><span class="text-yellow-500">⚠️</span><span class="text-gray-400">May miss early cases</span></div>
+                            </div>
+                            <p class="mt-2 text-xs text-green-600 font-medium">👉 Use for quick tests</p>
+                        </div>
+                    </label>
+                    <label class="model-card">
+                        <input type="radio" name="model_key" value="ensemble">
+                        <div class="model-card-inner">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center gap-2"><span class="text-xl">🧠</span><span class="font-bold text-gray-800 text-sm">Ensemble</span></div>
+                                <span class="text-xs font-bold bg-purple-600 text-white px-2 py-0.5 rounded-full">New</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mb-2">Both models combined</p>
+                            <div class="space-y-1 text-xs">
+                                <div class="flex gap-1"><span class="text-green-500">✅</span><span>Averages both models</span></div>
+                                <div class="flex gap-1"><span class="text-green-500">✅</span><span>Most robust result</span></div>
+                                <div class="flex gap-1"><span class="text-green-500">✅</span><span>Reduces bias</span></div>
+                                <div class="flex gap-1"><span class="text-yellow-500">⚠️</span><span class="text-gray-400">Slowest option</span></div>
+                            </div>
+                            <p class="mt-2 text-xs text-purple-600 font-medium">👉 Use for best reliability</p>
+                        </div>
+                    </label>
+                </div>
+                <p class="text-center text-sm text-gray-400 mt-3">
+                    Selected: <span id="selectedModelName" class="font-semibold text-blue-600">DenseNet201</span>
+                </p>
+            </div>
+
+            <!-- STEP 2: Upload -->
+            <div class="border-t pt-6 mb-6">
+                <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">Step 2 — Upload Retinal Scan</h2>
+                <div class="drop-zone" id="dropZone">
+                    <input type="file" id="fileInput" accept="image/*">
+                    <div id="dropContent">
+                        <ion-icon name="cloud-upload-outline" class="text-5xl text-blue-400 mb-3"></ion-icon>
+                        <p class="text-gray-600 font-semibold text-base mb-1">Drag & drop your image here</p>
+                        <p class="text-gray-400 text-sm">or <span class="text-blue-500 underline">click to browse</span></p>
+                        <p class="text-gray-300 text-xs mt-2">Supports: JPG, PNG, JPEG</p>
+                    </div>
+                    <div id="previewContainer" style="display:none" class="mt-2">
+                        <img id="imagePreview" src="" alt="Preview" class="max-h-48 mx-auto rounded-lg shadow-md"/>
+                        <p id="fileName" class="text-gray-500 text-sm mt-2"></p>
+                        <p class="text-xs text-blue-500 mt-1">Click or drop to change image</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detect Button -->
+            <div class="text-center">
+                <button id="uploadBtn"
+                    class="bg-green-500 text-white font-bold py-3 px-10 rounded-xl shadow-lg hover:bg-green-600 active:scale-95 transition-all duration-200 text-lg disabled:opacity-40 disabled:cursor-not-allowed w-full sm:w-auto"
+                    disabled>
+                    <ion-icon name="search-outline" class="mr-2 -mt-1 align-middle"></ion-icon>
+                    Detect
+                </button>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+                <p class="progress-label" id="progressLabel">Preparing image...</p>
+            </div>
+
+            <!-- Uncertainty Warning -->
+            <div id="uncertaintyWarning" class="uncertainty-warning mt-6 p-4 bg-orange-50 border-2 border-orange-400 rounded-xl text-center" style="display:none">
+                <p class="text-orange-700 font-bold text-lg">⚠️ Low Confidence Result</p>
+                <p class="text-orange-600 text-sm mt-1">The model is uncertain about this image (confidence &lt; 60%). Please consult a medical professional and consider retaking the scan.</p>
+            </div>
+
+            <!-- Result -->
+            <div id="resultWrapper" class="mt-6 p-6 rounded-xl text-center" style="display:none">
+                <h2 id="result" class="text-2xl font-bold"></h2>
+                <p id="modelUsed" class="text-gray-400 text-sm mt-1"></p>
+            </div>
+
+            <!-- Probability Chart -->
+            <div id="chartWrapper" class="mt-6 p-6 bg-gray-50 rounded-xl border" style="display:none">
+                <h3 class="text-lg font-bold text-gray-800 text-center mb-1">📊 Confidence Per DR Stage</h3>
+                <p class="text-xs text-gray-400 text-center mb-4">Higher bar = model is more confident about that stage</p>
+                <div style="max-height:260px"><canvas id="probChart"></canvas></div>
+            </div>
+
+            <!-- XAI Section -->
+            <div id="xaiWrapper" class="mt-8 border-t pt-6" style="display:none">
+                <h2 class="text-2xl font-bold text-gray-800 text-center mb-4">Explainable AI (XAI) Analysis</h2>
+                <div class="bg-blue-50 border border-blue-200 text-blue-800 p-4 rounded-lg mb-6 text-sm">
+                    <strong>How to read this:</strong> The heatmap shows <em>where</em> the AI is looking. Hot (yellow/red) areas most influenced the decision.
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="text-center">
+                        <h3 class="text-base font-semibold text-gray-700 mb-2">Original Image</h3>
+                        <img id="originalImageResult" src="" alt="Original" class="w-full max-w-xs mx-auto rounded-xl shadow-md"/>
+                    </div>
+                    <div class="text-center">
+                        <h3 class="text-base font-semibold text-gray-700 mb-2">Grad-CAM Heatmap</h3>
+                        <img id="heatmapImage" src="" alt="Heatmap" class="w-full max-w-xs mx-auto rounded-xl shadow-md"/>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+    // Dark Mode
+    const html = document.documentElement;
+    if (localStorage.getItem('darkMode') === 'true') html.classList.add('dark');
+    document.getElementById('darkToggle').addEventListener('click', () => {
+        html.classList.toggle('dark');
+        localStorage.setItem('darkMode', html.classList.contains('dark'));
+    });
+
+    const fileInput         = document.getElementById('fileInput');
+    const dropZone          = document.getElementById('dropZone');
+    const dropContent       = document.getElementById('dropContent');
+    const previewContainer  = document.getElementById('previewContainer');
+    const imagePreview      = document.getElementById('imagePreview');
+    const fileNameEl        = document.getElementById('fileName');
+    const uploadBtn         = document.getElementById('uploadBtn');
+    const progressContainer = document.getElementById('progressContainer');
+    const progressFill      = document.getElementById('progressFill');
+    const progressLabel     = document.getElementById('progressLabel');
+    const resultWrapper     = document.getElementById('resultWrapper');
+    const resultElement     = document.getElementById('result');
+    const modelUsedEl       = document.getElementById('modelUsed');
+    const xaiWrapper        = document.getElementById('xaiWrapper');
+    const originalImgResult = document.getElementById('originalImageResult');
+    const heatmapImage      = document.getElementById('heatmapImage');
+    const selectedModelName = document.getElementById('selectedModelName');
+    const uncertaintyWarning= document.getElementById('uncertaintyWarning');
+    const chartWrapper      = document.getElementById('chartWrapper');
+    let probChartInstance   = null;
+
+    const modelLabels = { densenet:'DenseNet201', mobilenet:'MobileNetV2', ensemble:'Ensemble (Both Models)' };
+    document.querySelectorAll('input[name="model_key"]').forEach(r => {
+        r.addEventListener('change', () => selectedModelName.textContent = modelLabels[r.value] || r.value);
+    });
+
+    // Drag & Drop
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+    dropZone.addEventListener('drop', e => {
+        e.preventDefault(); dropZone.classList.remove('drag-over');
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('image/')) handleFile(file);
+    });
+    fileInput.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+
+    function handleFile(file) {
+        fileNameEl.textContent = file.name;
+        uploadBtn.disabled = false;
+        const reader = new FileReader();
+        reader.onload = e => {
+            imagePreview.src = e.target.result;
+            dropContent.style.display = 'none';
+            previewContainer.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+        if (fileInput.files[0] !== file) {
+            const dt = new DataTransfer(); dt.items.add(file); fileInput.files = dt.files;
+        }
+    }
+
+    // Progress bar
+    const progressSteps = [
+        { pct:15, label:'Reading image...' },
+        { pct:35, label:'Preprocessing scan...' },
+        { pct:55, label:'Running model...' },
+        { pct:80, label:'Generating heatmap...' },
+        { pct:95, label:'Finalizing results...' },
+    ];
+    function startProgress() {
+        progressContainer.style.display = 'block'; progressFill.style.width = '0%';
+        let step = 0;
+        return setInterval(() => {
+            if (step < progressSteps.length) {
+                progressFill.style.width = progressSteps[step].pct + '%';
+                progressLabel.textContent = progressSteps[step].label;
+                step++;
+            }
+        }, 600);
+    }
+    function finishProgress(timer) {
+        clearInterval(timer); progressFill.style.width = '100%'; progressLabel.textContent = 'Done!';
+        setTimeout(() => { progressContainer.style.display = 'none'; }, 800);
+    }
+
+    // Detect
+    uploadBtn.addEventListener('click', async () => {
+        if (!fileInput.files.length) return;
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        formData.append('model_key', document.querySelector('input[name="model_key"]:checked').value);
+
+        resultWrapper.style.display = 'none';
+        xaiWrapper.style.display = 'none';
+        chartWrapper.style.display = 'none';
+        uncertaintyWarning.style.display = 'none';
+        uploadBtn.disabled = true;
+        const timer = startProgress();
+
+        try {
+            const response = await fetch('/predict', { method:'POST', body:formData });
+            const data = await response.json();
+            finishProgress(timer);
+            if (data.error) throw new Error(data.error);
+            displayResult(data);
+        } catch(error) {
+            finishProgress(timer);
+            displayError('Error: ' + error.message);
+        } finally {
+            uploadBtn.disabled = false;
+        }
+    });
+
+    function displayResult(data) {
+        resultElement.innerText = data.prediction_text;
+        modelUsedEl.innerText = 'Model: ' + data.model_label;
+        resultWrapper.classList.remove('bg-red-100','text-red-700','bg-green-100','text-green-700','bg-yellow-100','text-yellow-700');
+        if      (data.severity_color === 'green') resultWrapper.classList.add('bg-green-100','text-green-700');
+        else if (data.severity_color === 'red')   resultWrapper.classList.add('bg-red-100','text-red-700');
+        else                                       resultWrapper.classList.add('bg-yellow-100','text-yellow-700');
+        resultWrapper.style.display = 'block';
+        if (data.is_uncertain) uncertaintyWarning.style.display = 'block';
+        if (data.class_probs)  renderChart(data.class_probs);
+        if (data.original_url && data.heatmap_url) {
+            const t = '?t=' + Date.now();
+            originalImgResult.src = data.original_url + t;
+            heatmapImage.src = data.heatmap_url + t;
+            xaiWrapper.style.display = 'block';
+        }
+    }
+
+    function displayError(msg) {
+        resultElement.innerText = msg;
+        resultWrapper.classList.add('bg-red-100','text-red-700');
+        resultWrapper.style.display = 'block';
+    }
+
+    function renderChart(classProbs) {
+        chartWrapper.style.display = 'block';
+        const colors = classProbs.map(c => {
+            if (c.class==='0_normal')        return 'rgba(34,197,94,0.85)';
+            if (c.class==='1_mild')          return 'rgba(234,179,8,0.85)';
+            if (c.class==='2_moderate')      return 'rgba(249,115,22,0.85)';
+            if (c.class==='3_severe')        return 'rgba(239,68,68,0.85)';
+            if (c.class==='4_proliferative') return 'rgba(185,28,28,0.85)';
+            return 'rgba(99,102,241,0.85)';
+        });
+        if (probChartInstance) probChartInstance.destroy();
+        probChartInstance = new Chart(document.getElementById('probChart'), {
+            type: 'bar',
+            data: {
+                labels: classProbs.map(c => c.label),
+                datasets: [{ label:'Confidence (%)', data: classProbs.map(c => c.probability), backgroundColor: colors, borderRadius: 8, borderSkipped: false }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: true,
+                plugins: { legend:{ display:false }, tooltip:{ callbacks:{ label: ctx => ` ${ctx.parsed.y.toFixed(2)}%` } } },
+                scales: { y:{ beginAtZero:true, max:100, ticks:{ callback: v => v+'%' }, grid:{ color:'rgba(0,0,0,0.05)' } }, x:{ grid:{ display:false } } }
+            }
+        });
+    }
+    </script>
+</body>
+</html>

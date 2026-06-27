@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Dashboard - DR Detector</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+</head>
+<body class="bg-gray-100 font-sans min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <nav class="container mx-auto px-6 flex justify-between items-center h-16">
+            <div class="flex items-center gap-3">
+                <span class="text-2xl font-bold text-blue-600">DR Detector</span>
+                <span class="px-3 py-1 bg-green-100 text-green-700 text-xs font-bold rounded-full uppercase">🩺 Doctor</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="text-gray-600 text-sm hidden sm:block">Dr. {{ session.get('full_name', '') }}</span>
+                <a href="/history" class="flex items-center text-gray-500 hover:text-blue-600">
+                    <ion-icon name="list-outline" class="text-xl"></ion-icon>
+                    <span class="ml-1 hidden sm:inline text-sm">History</span>
+                </a>
+                <a href="/profile" class="flex items-center text-gray-500 hover:text-blue-600">
+                    <ion-icon name="person-outline" class="text-xl"></ion-icon>
+                    <span class="ml-1 hidden sm:inline text-sm">Profile</span>
+                </a>
+                <a href="/logout" class="flex items-center text-gray-500 hover:text-red-500">
+                    <ion-icon name="log-out-outline" class="text-xl"></ion-icon>
+                    <span class="ml-1 hidden sm:inline text-sm">Logout</span>
+                </a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto p-4 sm:p-6 max-w-7xl">
+
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-gray-900">Doctor Dashboard</h1>
+            <p class="text-gray-500 text-sm mt-1">Overview of all patient scans and DR analytics</p>
+        </div>
+
+        <!-- Stats Row -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-xl shadow p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <p class="text-gray-500 text-sm">Total Scans</p>
+                    <ion-icon name="scan-outline" class="text-blue-500 text-xl"></ion-icon>
+                </div>
+                <p class="text-3xl font-bold text-blue-600">{{ total_scans }}</p>
+            </div>
+            <div class="bg-white rounded-xl shadow p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <p class="text-gray-500 text-sm">Today</p>
+                    <ion-icon name="today-outline" class="text-purple-500 text-xl"></ion-icon>
+                </div>
+                <p class="text-3xl font-bold text-purple-600">{{ today_count }}</p>
+            </div>
+            <div class="bg-white rounded-xl shadow p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <p class="text-gray-500 text-sm">High Risk</p>
+                    <ion-icon name="warning-outline" class="text-red-500 text-xl"></ion-icon>
+                </div>
+                <p class="text-3xl font-bold text-red-600">{{ high_risk }}</p>
+                <p class="text-xs text-gray-400 mt-1">Severe + Proliferative</p>
+            </div>
+            <div class="bg-white rounded-xl shadow p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <p class="text-gray-500 text-sm">Avg Confidence</p>
+                    <ion-icon name="analytics-outline" class="text-green-500 text-xl"></ion-icon>
+                </div>
+                <p class="text-3xl font-bold text-green-600">{{ avg_confidence }}%</p>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+
+            <!-- Stage Distribution Pie -->
+            <div class="bg-white rounded-2xl shadow p-6">
+                <h3 class="font-bold text-gray-800 mb-4">📊 DR Stage Distribution</h3>
+                {% if stage_data %}
+                <canvas id="stageChart" height="220"></canvas>
+                {% else %}
+                <div class="flex items-center justify-center h-40 text-gray-400">No data yet</div>
+                {% endif %}
+            </div>
+
+            <!-- Daily Scans Line -->
+            <div class="bg-white rounded-2xl shadow p-6">
+                <h3 class="font-bold text-gray-800 mb-4">📈 Scans Last 7 Days</h3>
+                <canvas id="dailyChart" height="220"></canvas>
+            </div>
+
+            <!-- Model Usage Doughnut -->
+            <div class="bg-white rounded-2xl shadow p-6">
+                <h3 class="font-bold text-gray-800 mb-4">🧠 Model Usage</h3>
+                {% if model_data %}
+                <canvas id="modelChart" height="220"></canvas>
+                {% else %}
+                <div class="flex items-center justify-center h-40 text-gray-400">No data yet</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-white rounded-2xl shadow p-5 mb-6">
+            <h3 class="font-bold text-gray-800 mb-4">🔍 Filter Predictions</h3>
+            <form method="GET" action="/doctor/dashboard" class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                <div>
+                    <label class="text-xs text-gray-500 block mb-1">DR Stage</label>
+                    <select name="stage" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400">
+                        <option value="">All Stages</option>
+                        {% for s in class_names %}
+                        <option value="{{ s }}" {% if stage_filter == s %}selected{% endif %}>
+                            {{ s.replace('_',' ').title() }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs text-gray-500 block mb-1">Patient Username</label>
+                    <input type="text" name="username" value="{{ username_filter }}"
+                           placeholder="Search patient..."
+                           class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400">
+                </div>
+                <div>
+                    <label class="text-xs text-gray-500 block mb-1">Date Range</label>
+                    <select name="date_range" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400">
+                        <option value="7"  {% if date_filter == '7'  %}selected{% endif %}>Last 7 days</option>
+                        <option value="30" {% if date_filter == '30' %}selected{% endif %}>Last 30 days</option>
+                        <option value="90" {% if date_filter == '90' %}selected{% endif %}>Last 90 days</option>
+                        <option value="365"{% if date_filter == '365'%}selected{% endif %}>Last year</option>
+                    </select>
+                </div>
+                <div class="flex items-end gap-2">
+                    <button type="submit" class="flex-1 bg-blue-500 text-white rounded-lg px-4 py-2 text-sm font-semibold hover:bg-blue-600 transition-colors">
+                        Filter
+                    </button>
+                    <a href="/doctor/dashboard" class="px-4 py-2 border border-gray-200 rounded-lg text-sm text-gray-500 hover:bg-gray-50 transition-colors">
+                        Reset
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Predictions Table -->
+        <div class="bg-white rounded-2xl shadow p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-gray-800">🗂 Patient Predictions</h3>
+                <span class="text-sm text-gray-400">{{ predictions|length }} records</span>
+            </div>
+
+            {% if predictions %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b bg-gray-50">
+                            <th class="text-left py-3 px-3 text-gray-500 font-semibold rounded-tl-lg">#</th>
+                            <th class="text-left py-3 px-3 text-gray-500 font-semibold">Patient</th>
+                            <th class="text-left py-3 px-3 text-gray-500 font-semibold">Scan</th>
+                            <th class="text-left py-3 px-3 text-gray-500 font-semibold">Result</th>
+                            <th class="text-left py-3 px-3 text-gray-500 font-semibold">Confidence</th>
+                            <th class="text-left py-3 px-3 text-gray-500 font-semibold">Model</th>
+                            <th class="text-left py-3 px-3 text-gray-500 font-semibold">Date</th>
+                            <th class="text-left py-3 px-3 text-gray-500 font-semibold rounded-tr-lg">Heatmap</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in predictions %}
+                        <tr class="border-b hover:bg-gray-50 transition-colors {% if p.result in ['3_severe','4_proliferative'] %}bg-red-50{% endif %}">
+                            <td class="py-3 px-3 text-gray-400 text-xs">{{ loop.index }}</td>
+                            <td class="py-3 px-3">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-7 h-7 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-bold">
+                                        {{ p.username[0].upper() }}
+                                    </div>
+                                    <span class="font-medium text-gray-700">{{ p.username }}</span>
+                                </div>
+                            </td>
+                            <td class="py-3 px-3">
+                                <img src="{{ p.original_path }}" class="w-12 h-12 rounded-lg object-cover shadow" alt="scan">
+                            </td>
+                            <td class="py-3 px-3">
+                                <span class="px-2 py-1 rounded-full text-xs font-bold
+                                    {% if p.result == '0_normal' %}bg-green-100 text-green-700
+                                    {% elif p.result == '1_mild' %}bg-yellow-100 text-yellow-700
+                                    {% elif p.result == '2_moderate' %}bg-orange-100 text-orange-700
+                                    {% else %}bg-red-100 text-red-700{% endif %}">
+                                    {{ p.result.replace('_',' ').title() }}
+                                </span>
+                                {% if p.result in ['3_severe','4_proliferative'] %}
+                                <span class="ml-1 text-red-500 text-xs font-bold">⚠️ HIGH RISK</span>
+                                {% endif %}
+                            </td>
+                            <td class="py-3 px-3">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-16 bg-gray-200 rounded-full h-1.5">
+                                        <div class="h-1.5 rounded-full {% if p.confidence >= 80 %}bg-green-500{% elif p.confidence >= 60 %}bg-yellow-500{% else %}bg-red-500{% endif %}"
+                                             style="width:{{ p.confidence }}%"></div>
+                                    </div>
+                                    <span class="font-semibold text-gray-700 text-xs">{{ p.confidence }}%</span>
+                                </div>
+                            </td>
+                            <td class="py-3 px-3 text-gray-500 text-xs">{{ p.model_used or 'DenseNet201' }}</td>
+                            <td class="py-3 px-3 text-gray-500 text-xs">{{ p.timestamp.strftime('%d %b %Y') }}<br><span class="text-gray-300">{{ p.timestamp.strftime('%H:%M') }}</span></td>
+                            <td class="py-3 px-3">
+                                <img src="{{ p.heatmap_path }}" class="w-12 h-12 rounded-lg object-cover shadow" alt="heatmap">
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-16 text-gray-400">
+                <ion-icon name="document-outline" style="font-size:48px"></ion-icon>
+                <p class="mt-2">No predictions found for the selected filters.</p>
+            </div>
+            {% endif %}
+        </div>
+
+    </main>
+
+    <script>
+    // Stage Distribution
+    {% if stage_data %}
+    const stageColors = {'0_normal':'rgba(34,197,94,0.85)','1_mild':'rgba(234,179,8,0.85)','2_moderate':'rgba(249,115,22,0.85)','3_severe':'rgba(239,68,68,0.85)','4_proliferative':'rgba(185,28,28,0.85)'};
+    const stageData = {{ stage_data | tojson }};
+    new Chart(document.getElementById('stageChart'), {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(stageData).map(k => k.replace('_',' ').replace(/\b\w/g,c=>c.toUpperCase())),
+            datasets: [{ data: Object.values(stageData), backgroundColor: Object.keys(stageData).map(k => stageColors[k]||'#999'), borderWidth: 2 }]
+        },
+        options: { responsive: true, plugins: { legend: { position:'bottom', labels:{ font:{ size:10 } } } } }
+    });
+    {% endif %}
+
+    // Daily Scans
+    const dailyData = {{ daily_data | tojson }};
+    new Chart(document.getElementById('dailyChart'), {
+        type: 'bar',
+        data: {
+            labels: dailyData.map(d => d.date),
+            datasets: [{ label: 'Scans', data: dailyData.map(d => d.count), backgroundColor: 'rgba(59,130,246,0.7)', borderRadius: 6, borderSkipped: false }]
+        },
+        options: { responsive: true, plugins: { legend:{ display:false } }, scales: { y:{ beginAtZero:true, ticks:{ stepSize:1 } }, x:{ grid:{ display:false } } } }
+    });
+
+    // Model Usage
+    {% if model_data %}
+    const modelData = {{ model_data | tojson }};
+    new Chart(document.getElementById('modelChart'), {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(modelData),
+            datasets: [{ data: Object.values(modelData), backgroundColor: ['rgba(59,130,246,0.85)','rgba(34,197,94,0.85)','rgba(168,85,247,0.85)'], borderWidth: 2 }]
+        },
+        options: { responsive: true, plugins: { legend:{ position:'bottom', labels:{ font:{ size:10 } } } } }
+    });
+    {% endif %}
+    </script>
+</body>
+</html>
