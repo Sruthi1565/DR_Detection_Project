@@ -41,10 +41,7 @@
             <div class="flex-1 text-center sm:text-left">
                 <h1 class="text-2xl font-bold text-gray-900">{{ user.full_name }}</h1>
                 <p class="text-gray-500 text-sm">@{{ user.username }} &bull; {{ user.email }}</p>
-                <span class="inline-block mt-2 px-3 py-1 rounded-full text-xs font-bold
-                    {% if user.role == 'doctor' %}bg-green-100 text-green-700{% else %}bg-blue-100 text-blue-700{% endif %}">
-                    {% if user.role == 'doctor' %}🩺 Doctor{% else %}👤 Patient{% endif %}
-                </span>
+                <span class="inline-block mt-2 px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700">👤 User</span>
                 <p class="text-gray-400 text-xs mt-2">Member since {{ user.created_at.strftime('%B %Y') }}</p>
             </div>
         </div>

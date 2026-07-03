@@ -1,0 +1,65 @@
+[
+  {
+    "id": "dr-overview",
+    "category": "overview",
+    "stages": ["all"],
+    "title": "Diabetic retinopathy overview",
+    "source": "CDC — Vision Loss and Diabetes",
+    "url": "https://www.cdc.gov/diabetes/diabetes-complications/diabetes-and-vision-loss.html",
+    "text": "Diabetic retinopathy is an eye complication of diabetes. Persistently high blood glucose can damage blood vessels in the retina. Damaged vessels may swell or leak, and later disease can involve fragile abnormal new vessels. Diabetic retinopathy often affects both eyes and early disease may have no noticeable symptoms. A retinal image screening result is not the same as a diagnosis from a dilated eye examination."
+  },
+  {
+    "id": "dr-stages",
+    "category": "stage_explanation",
+    "stages": ["0_normal", "1_mild", "2_moderate", "3_severe", "4_proliferative"],
+    "title": "Stages of diabetic retinopathy",
+    "source": "CDC — Common Eye Disorders and Diseases",
+    "url": "https://www.cdc.gov/vision-health/about-eye-disorders/index.html",
+    "text": "Diabetic retinopathy progresses from nonproliferative to proliferative disease. Mild nonproliferative retinopathy can involve tiny areas of vessel swelling called microaneurysms. Moderate disease can involve blockage in retinal vessels. Severe nonproliferative disease has more extensive vessel blockage and reduced retinal blood supply. In proliferative diabetic retinopathy, abnormal new blood vessels grow on the retina and may bleed. The five labels used by this application are normal, mild, moderate, severe, and proliferative."
+  },
+  {
+    "id": "dr-symptoms",
+    "category": "symptoms",
+    "stages": ["all"],
+    "title": "Symptoms and urgent changes",
+    "source": "CDC — Vision Loss and Diabetes",
+    "url": "https://www.cdc.gov/diabetes/diabetes-complications/diabetes-and-vision-loss.html",
+    "text": "Early diabetic retinopathy may cause no symptoms. Possible symptoms include blurry vision, spots or dark shapes, difficulty seeing colors, dark or empty areas, and vision loss. A person should contact an eye-care professional about vision changes, especially sudden blurring, spots, flashes, blind spots, distortion, or difficulty reading and doing detailed work. An AI screening result must not be used to delay urgent medical attention for sudden vision changes."
+  },
+  {
+    "id": "dr-screening",
+    "category": "screening",
+    "stages": ["all"],
+    "title": "Eye examinations and screening",
+    "source": "CDC — Promoting Eye Health",
+    "url": "https://www.cdc.gov/diabetes/hcp/clinical-guidance/promote-eye-health.html",
+    "text": "Regular comprehensive eye examinations, including dilated eye examinations, help eye-care professionals detect diabetes-related eye disease early. People may have retinal damage before they notice symptoms. Screening software can flag patterns in a retinal photograph, but image quality, camera differences, other eye conditions, and model errors can affect the result. Follow-up timing should be decided by a qualified eye-care professional using the person's full clinical information."
+  },
+  {
+    "id": "dr-risk-reduction",
+    "category": "risk_reduction",
+    "stages": ["all"],
+    "title": "Reducing risk of vision loss",
+    "source": "CDC — Vision Loss and Diabetes",
+    "url": "https://www.cdc.gov/diabetes/diabetes-complications/diabetes-and-vision-loss.html",
+    "text": "Managing blood glucose, blood pressure, and cholesterol can help lower the risk of diabetes-related eye disease or slow its progression. Avoiding smoking, staying physically active as medically appropriate, and attending regular eye examinations are also important. These are general educational measures; an individual's diabetes and eye-care plan should be discussed with their licensed clinicians."
+  },
+  {
+    "id": "dr-treatment",
+    "category": "treatment",
+    "stages": ["3_severe", "4_proliferative"],
+    "title": "Treatment is selected by an eye specialist",
+    "source": "National Eye Institute — Laser Treatment for Diabetic Retinopathy",
+    "url": "https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/diabetic-retinopathy/laser-treatment-diabetic-retinopathy",
+    "text": "Treatment depends on the type and severity of diabetic retinopathy and must be selected by an eye specialist after examination. Depending on the clinical findings, management may include monitoring, medicines injected into the eye, laser treatment, or surgery. Advanced diabetic retinopathy may be treated with scatter laser surgery, sometimes alongside other treatments. This application does not recommend a treatment or medication."
+  },
+  {
+    "id": "ai-limitations",
+    "category": "ai_limitations",
+    "stages": ["all"],
+    "title": "How to interpret this application's result",
+    "source": "Project safety guidance",
+    "url": "",
+    "text": "The predicted stage and confidence are outputs from an image-classification model, not a confirmed diagnosis. Confidence is the model's largest output probability and is not the probability that a patient has or does not have disease. Grad-CAM highlights image regions that influenced a model output, but it does not prove that the model is correct. Low confidence, poor image quality, symptoms, or a severe or proliferative prediction should increase the importance of professional review."
+  }
+]

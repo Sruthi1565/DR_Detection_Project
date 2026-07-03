@@ -1,5 +1,6 @@
 venv/
 venv_tf/
+venv_tf_py39/
 __pycache__/
 *.py[cod]
 
@@ -9,6 +10,9 @@ instance/
 data/
 
 *.log
+.env
+.env.*
+!.env.example
 static/*.png
 .DS_Store
 

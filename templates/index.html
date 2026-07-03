@@ -73,7 +73,6 @@
             <div class="flex justify-between items-center h-16">
                 <div class="flex items-center gap-3">
                     <span class="text-2xl font-bold text-blue-600">DR Detector</span>
-                    <span class="px-3 py-1 bg-blue-100 text-blue-800 text-xs font-semibold rounded-full uppercase">{{ role }}</span>
                 </div>
                 <div class="flex items-center gap-4">
                     <!-- Dark mode toggle -->
@@ -243,6 +242,41 @@
                 </div>
             </div>
 
+            <!-- Grounded AI Assistant -->
+            <div id="assistantWrapper" class="mt-8 border-t pt-6" style="display:none">
+                <div class="flex items-center gap-3 mb-2">
+                    <span class="text-2xl">💬</span>
+                    <h2 class="text-2xl font-bold text-gray-800">Ask About This Result</h2>
+                </div>
+                <p class="text-sm text-gray-500 mb-4">
+                    Get an educational explanation grounded in the app's approved medical references.
+                    This assistant cannot diagnose or prescribe treatment.
+                </p>
+                <div class="flex flex-wrap gap-2 mb-3">
+                    <button type="button" class="suggested-question text-xs px-3 py-2 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100" data-question="What does this predicted stage mean?">What does this stage mean?</button>
+                    <button type="button" class="suggested-question text-xs px-3 py-2 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100" data-question="What should I discuss with an eye-care professional?">What should I discuss?</button>
+                    <button type="button" class="suggested-question text-xs px-3 py-2 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100" data-question="What are the limitations of this result?">What are the limitations?</button>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <textarea id="assistantQuestion" maxlength="500" rows="2"
+                        class="flex-1 border border-gray-200 rounded-xl px-4 py-3 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                        placeholder="Ask a question about diabetic retinopathy or this scan..."></textarea>
+                    <button id="askAssistantBtn" type="button"
+                        class="bg-blue-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed">
+                        Ask AI
+                    </button>
+                </div>
+                <div id="assistantStatus" class="text-sm text-gray-500 mt-3" style="display:none"></div>
+                <div id="assistantAnswer" class="mt-4 p-5 bg-gray-50 border border-gray-200 rounded-xl" style="display:none">
+                    <p id="assistantWarning" class="text-sm text-orange-700 bg-orange-50 border border-orange-200 rounded-lg p-3 mb-3" style="display:none"></p>
+                    <div id="assistantAnswerText" class="text-gray-700 text-sm leading-6"></div>
+                    <div id="assistantSources" class="mt-4 pt-3 border-t border-gray-200">
+                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Sources</p>
+                        <ul id="assistantSourceList" class="space-y-1 text-sm"></ul>
+                    </div>
+                </div>
+            </div>
+
         </div>
     </main>
 
@@ -274,7 +308,16 @@
     const selectedModelName = document.getElementById('selectedModelName');
     const uncertaintyWarning= document.getElementById('uncertaintyWarning');
     const chartWrapper      = document.getElementById('chartWrapper');
+    const assistantWrapper  = document.getElementById('assistantWrapper');
+    const assistantQuestion = document.getElementById('assistantQuestion');
+    const askAssistantBtn   = document.getElementById('askAssistantBtn');
+    const assistantStatus   = document.getElementById('assistantStatus');
+    const assistantAnswer   = document.getElementById('assistantAnswer');
+    const assistantWarning  = document.getElementById('assistantWarning');
+    const assistantAnswerText = document.getElementById('assistantAnswerText');
+    const assistantSourceList = document.getElementById('assistantSourceList');
     let probChartInstance   = null;
+    let currentPredictionId = null;
 
     const modelLabels = { densenet:'DenseNet201', mobilenet:'MobileNetV2', ensemble:'Ensemble (Both Models)' };
     document.querySelectorAll('input[name="model_key"]').forEach(r => {
@@ -341,6 +384,9 @@
         xaiWrapper.style.display = 'none';
         chartWrapper.style.display = 'none';
         uncertaintyWarning.style.display = 'none';
+        assistantWrapper.style.display = 'none';
+        assistantAnswer.style.display = 'none';
+        currentPredictionId = null;
         uploadBtn.disabled = true;
         const timer = startProgress();
 
@@ -374,6 +420,8 @@
             heatmapImage.src = data.heatmap_url + t;
             xaiWrapper.style.display = 'block';
         }
+        currentPredictionId = data.prediction_id || null;
+        assistantWrapper.style.display = 'block';
     }
 
     function displayError(msg) {
@@ -405,6 +453,128 @@
                 scales: { y:{ beginAtZero:true, max:100, ticks:{ callback: v => v+'%' }, grid:{ color:'rgba(0,0,0,0.05)' } }, x:{ grid:{ display:false } } }
             }
         });
+    }
+
+    document.querySelectorAll('.suggested-question').forEach(button => {
+        button.addEventListener('click', () => {
+            assistantQuestion.value = button.dataset.question;
+            assistantQuestion.focus();
+        });
+    });
+
+    askAssistantBtn.addEventListener('click', askAssistant);
+    assistantQuestion.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            askAssistant();
+        }
+    });
+
+    async function askAssistant() {
+        const question = assistantQuestion.value.trim();
+        if (!question) {
+            assistantStatus.textContent = 'Please enter a question.';
+            assistantStatus.style.display = 'block';
+            return;
+        }
+
+        askAssistantBtn.disabled = true;
+        assistantStatus.textContent = 'Retrieving medical references and preparing an answer...';
+        assistantStatus.style.display = 'block';
+        assistantAnswer.style.display = 'none';
+
+        const payload = { question };
+        if (currentPredictionId) payload.prediction_id = currentPredictionId;
+
+        try {
+            const response = await fetch('/assistant', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+            if (!response.ok || data.error) throw new Error(data.error || 'Assistant request failed.');
+            renderAssistantAnswer(data);
+            assistantStatus.style.display = 'none';
+        } catch (error) {
+            assistantStatus.textContent = 'Error: ' + error.message;
+        } finally {
+            askAssistantBtn.disabled = false;
+        }
+    }
+
+    function renderAssistantAnswer(data) {
+        renderSafeMarkdown(assistantAnswerText, data.answer || '');
+        assistantWarning.textContent = data.warning || '';
+        assistantWarning.style.display = data.warning ? 'block' : 'none';
+        assistantSourceList.replaceChildren();
+
+        (data.sources || []).forEach(source => {
+            const item = document.createElement('li');
+            const prefix = document.createTextNode(`[${source.number}] ${source.source}: `);
+            item.appendChild(prefix);
+            if (source.url) {
+                const link = document.createElement('a');
+                link.href = source.url;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.className = 'text-blue-600 hover:underline';
+                link.textContent = source.title;
+                item.appendChild(link);
+            } else {
+                item.appendChild(document.createTextNode(source.title));
+            }
+            assistantSourceList.appendChild(item);
+        });
+        assistantAnswer.style.display = 'block';
+    }
+
+    // Render the small Markdown subset used by the assistant without trusting
+    // model-generated HTML. All content is inserted as text nodes.
+    function renderSafeMarkdown(container, markdown) {
+        container.replaceChildren();
+        let activeList = null;
+
+        markdown.split(/\r?\n/).forEach(rawLine => {
+            const line = rawLine.trim();
+            if (!line) {
+                activeList = null;
+                return;
+            }
+
+            const bulletMatch = line.match(/^[-*]\s+(.+)$/);
+            if (bulletMatch) {
+                if (!activeList) {
+                    activeList = document.createElement('ul');
+                    activeList.className = 'list-disc pl-5 my-2 space-y-1';
+                    container.appendChild(activeList);
+                }
+                const item = document.createElement('li');
+                appendSafeInlineFormatting(item, bulletMatch[1]);
+                activeList.appendChild(item);
+                return;
+            }
+
+            activeList = null;
+            const paragraph = document.createElement('p');
+            paragraph.className = 'mb-2 last:mb-0';
+            appendSafeInlineFormatting(paragraph, line.replace(/^#{1,6}\s+/, ''));
+            container.appendChild(paragraph);
+        });
+    }
+
+    function appendSafeInlineFormatting(parent, text) {
+        const boldPattern = /\*\*(.+?)\*\*/g;
+        let cursor = 0;
+        let match;
+        while ((match = boldPattern.exec(text)) !== null) {
+            parent.appendChild(document.createTextNode(text.slice(cursor, match.index)));
+            const strong = document.createElement('strong');
+            strong.textContent = match[1];
+            parent.appendChild(strong);
+            cursor = match.index + match[0].length;
+        }
+        parent.appendChild(document.createTextNode(text.slice(cursor)));
     }
     </script>
 </body>

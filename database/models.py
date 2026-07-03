@@ -10,7 +10,9 @@ class User(db.Model):
     full_name  = db.Column(db.String(100), nullable=False)
     email      = db.Column(db.String(120), unique=True, nullable=False)
     password   = db.Column(db.String(200), nullable=False)
-    role       = db.Column(db.String(20),  nullable=False, default='user')  # 'user' or 'doctor'
+    # Retained for compatibility with databases created before the app moved
+    # to a single user flow. It is not exposed as an account choice.
+    role       = db.Column(db.String(20), nullable=False, default='user', server_default='user')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     predictions = db.relationship('Prediction', backref='user_ref', lazy=True,
@@ -39,7 +41,7 @@ class User(db.Model):
         return result[0] if result else 'N/A'
 
     def __repr__(self):
-        return f'<User {self.username} ({self.role})>'
+        return f'<User {self.username}>'
 
 
 class Prediction(db.Model):

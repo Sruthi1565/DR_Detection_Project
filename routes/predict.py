@@ -27,11 +27,7 @@ def login_required(f):
 @predict_bp.route('/detector')
 @login_required
 def detector():
-    if session.get('role') == 'doctor':
-        return redirect(url_for('doctor.dashboard'))
-    return render_template('index.html',
-                           role=session.get('role', 'user'),
-                           models=MODELS)
+    return render_template('index.html', models=MODELS)
 
 
 @predict_bp.route('/predict', methods=['POST'])
@@ -73,6 +69,7 @@ def predict():
                      CLASS_NAMES.index(result['predicted_class']), heatmap_path_os)
 
     # Save to DB — now includes model_used
+    prediction_id = None
     try:
         new_prediction = Prediction(
             username=session['username'],
@@ -86,6 +83,7 @@ def predict():
         )
         db.session.add(new_prediction)
         db.session.commit()
+        prediction_id = new_prediction.id
     except Exception as e:
         print(f"DB save error: {e}")
         db.session.rollback()
@@ -101,4 +99,5 @@ def predict():
         'model_label':     result['model_label'],
         'heatmap_url':     heatmap_path_url,
         'original_url':    original_path_url,
+        'prediction_id':   prediction_id,
     })
